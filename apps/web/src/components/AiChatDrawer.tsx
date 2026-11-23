@@ -44,6 +44,7 @@ export function AiChatDrawer({ open, onClose, productId, productName }: AiChatDr
   const assistantTextRef = useRef('');
   const streamingConversationRef = useRef<string | null>(null);
   const stoppingRef = useRef(false);
+  const traceIdRef = useRef<string | undefined>();
 
   const conversationsQuery = useQuery({
     queryKey: ['ai', 'conversations'],
@@ -142,6 +143,7 @@ export function AiChatDrawer({ open, onClose, productId, productName }: AiChatDr
       productId,
       source: 'product_detail',
       retry: isRetry,
+      traceId: traceIdRef.current,
     });
 
     const controller = new AbortController();
@@ -155,6 +157,7 @@ export function AiChatDrawer({ open, onClose, productId, productName }: AiChatDr
     let wasUserStopped = false;
 
     stoppingRef.current = false;
+    traceIdRef.current = undefined;
     assistantTextRef.current = '';
     streamingConversationRef.current = id;
 
@@ -163,6 +166,7 @@ export function AiChatDrawer({ open, onClose, productId, productName }: AiChatDr
         signal: controller.signal,
         retry: isRetry,
       })) {
+        if (event.traceId) traceIdRef.current = event.traceId;
         if (event.type === 'thinking') {
           serverAcked = true;
         } else if (event.type === 'tool_status') {
@@ -191,6 +195,7 @@ export function AiChatDrawer({ open, onClose, productId, productName }: AiChatDr
         conversationId: id,
         productId,
         source: 'product_detail',
+        traceId: traceIdRef.current,
         durationMs: chatStartRef.current ? Date.now() - chatStartRef.current : 0,
       });
     } catch (err) {
@@ -202,6 +207,7 @@ export function AiChatDrawer({ open, onClose, productId, productName }: AiChatDr
           productId,
           source: 'product_detail',
           stopped: true,
+          traceId: traceIdRef.current,
           durationMs: chatStartRef.current ? Date.now() - chatStartRef.current : 0,
         });
       } else {

@@ -163,6 +163,7 @@ npm run test:e2e
 |------|------|
 | [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) | 完整实施计划 |
 | [docs/ai-skills.md](./docs/ai-skills.md) | AI 导购架构、Skills 类型与 agent 循环 |
+| [docs/ai-tracing.md](./docs/ai-tracing.md) | AI 导购 traceID 链路与问题排查 |
 | [docs/api.md](./docs/api.md) | API 手写文档（含 AI 端点） |
 | `/api/docs` | OpenAPI 3 + Swagger UI（运行时） |
 | [docs/performance-report.md](./docs/performance-report.md) | 性能优化报告 |

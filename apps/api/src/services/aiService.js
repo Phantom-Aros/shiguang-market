@@ -141,6 +141,8 @@ function buildSystemPromptWithSkills(basePrompt, skills, skillCtx) {
  *   messages: Array<Record<string, unknown>>;
  *   skillCtx: import('../aiSkills/types.js').AiSkillContext;
  *   signal: AbortSignal;
+ *   traceId?: string;
+ *   logger?: import('pino').Logger;
  *   onToken?: (token: string) => void;
  *   onToolStatus?: (
  *     callId: string,
@@ -157,6 +159,8 @@ async function runSkillAgentLoop({
   messages,
   skillCtx,
   signal,
+  traceId,
+  logger = undefined,
   onToken,
   onToolStatus,
 }) {
@@ -166,6 +170,7 @@ async function runSkillAgentLoop({
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
     if (signal.aborted) break;
+    logger?.debug?.({ traceId, round, conversationId: skillCtx.conversationId }, 'AI agent round');
 
     const activeSystemPrompt = instructionsPrompt
       ? `${systemPrompt}\n\n${instructionsPrompt}`
@@ -180,6 +185,8 @@ async function runSkillAgentLoop({
       signal,
       onToken,
       toolChoice: hasToolResults ? 'none' : 'auto',
+      traceId,
+      log: logger,
     });
 
     if (!result.toolCalls.length) {
@@ -207,6 +214,10 @@ async function runSkillAgentLoop({
       if (category) {
         onToolStatus?.(toolCall.id, category, 'started');
       }
+      logger?.info?.(
+        { traceId, round, toolName: toolCall.function.name, toolCallId: toolCall.id },
+        'AI tool started',
+      );
 
       let toolResult;
       let toolFailed = false;
@@ -244,6 +255,16 @@ async function runSkillAgentLoop({
       if (category) {
         onToolStatus?.(toolCall.id, category, toolFailed ? 'failed' : 'succeeded');
       }
+      logger?.info?.(
+        {
+          traceId,
+          round,
+          toolName: toolCall.function.name,
+          toolCallId: toolCall.id,
+          status: toolFailed ? 'failed' : 'succeeded',
+        },
+        'AI tool finished',
+      );
     }
   }
 
@@ -256,6 +277,8 @@ async function runSkillAgentLoop({
     systemPrompt: finalSystemPrompt,
     messages: chatMessages,
     signal,
+    traceId,
+    log: logger,
   })) {
     if (signal.aborted) break;
     onToken?.(token);
@@ -272,8 +295,20 @@ async function runSkillAgentLoop({
  * @param {import('express').Response} res
  * @param {AbortSignal} [signal]
  * @param {{ retry?: boolean }} [options]
+ * @param {{ traceId?: string; logger?: import('pino').Logger }} [context]
  */
-export async function streamChat(userId, conversationId, content, res, signal, options = {}) {
+export async function streamChat(
+  userId,
+  conversationId,
+  content,
+  res,
+  signal,
+  options = {},
+  context = {},
+) {
+  const { traceId, logger = undefined } = context;
+  const log = logger;
+  const startedAt = Date.now();
   const conversation = await assertConversationOwner(userId, conversationId);
   const trimmed = content.trim();
   const isRetry = options.retry === true;
@@ -284,7 +319,8 @@ export async function streamChat(userId, conversationId, content, res, signal, o
 
   // 尽早建立 SSE 连接并通知前端，避免等待 DB + LLM 首 token 期间无反馈
   setupSse(res);
-  writeSseEvent(res, { type: 'thinking' });
+  writeSseEvent(res, { type: 'thinking', traceId });
+  log?.info?.({ traceId, userId, conversationId }, 'AI chat started');
 
   if (isRetry) {
     const existing = await aiRepository.findMessagesByConversationId(conversationId);
@@ -336,25 +372,30 @@ export async function streamChat(userId, conversationId, content, res, signal, o
           skillCtx,
           signal: localSignal,
           onToken: (token) => {
-            writeSseEvent(res, { type: 'token', data: token });
+            fullContent += token;
+            writeSseEvent(res, { type: 'token', traceId, data: token });
           },
+          logger: log,
           onToolStatus: (callId, category, status) => {
             writeSseEvent(res, {
               type: 'tool_status',
+              traceId,
               data: { callId, category, status },
             });
           },
         });
-        fullContent = agentResult.content;
+        if (!fullContent) fullContent = agentResult.content;
       } else {
         for await (const token of llmService.streamChat({
           systemPrompt,
           messages: chatMessages,
           signal: localSignal,
+          traceId,
+          log,
         })) {
           if (localSignal.aborted) break;
           fullContent += token;
-          writeSseEvent(res, { type: 'token', data: token });
+          writeSseEvent(res, { type: 'token', traceId, data: token });
         }
       }
     } catch (streamErr) {
@@ -364,26 +405,41 @@ export async function streamChat(userId, conversationId, content, res, signal, o
     }
 
     const saved = await saveAssistantMessage(conversationId, fullContent, localSignal.aborted);
+    log?.info?.(
+      {
+        traceId,
+        userId,
+        conversationId,
+        status: localSignal.aborted ? 'stopped' : 'completed',
+        durationMs: Date.now() - startedAt,
+        contentLength: fullContent.length,
+      },
+      'AI chat finished',
+    );
 
     if (localSignal.aborted) {
       if (saved) {
         writeSseEvent(res, {
           type: 'stopped',
+          traceId,
           data: { messageId: saved.messageId, conversationId },
         });
       }
     } else if (saved) {
       writeSseEvent(res, {
         type: 'done',
+        traceId,
         data: { messageId: saved.messageId, conversationId },
       });
     } else {
-      writeSseEvent(res, { type: 'done' });
+      writeSseEvent(res, { type: 'done', traceId });
     }
   } catch (err) {
+    log?.error?.({ traceId, userId, conversationId, err }, 'AI chat failed');
     writeSseEvent(res, {
       type: 'error',
-      data: err instanceof Error ? err.message : '生成失败',
+      traceId,
+      data: '生成失败，请稍后重试',
     });
   } finally {
     signal?.removeEventListener?.('abort', onExternalAbort);
@@ -399,11 +455,15 @@ export async function streamChat(userId, conversationId, content, res, signal, o
  * @param {string} userId
  * @param {string} conversationId
  */
-export async function stopGeneration(userId, conversationId) {
+export async function stopGeneration(userId, conversationId, context = {}) {
   await assertConversationOwner(userId, conversationId);
   const controller = activeGenerations.get(conversationId);
   if (controller) {
     controller.abort();
+    context.logger?.info?.(
+      { traceId: context.traceId, userId, conversationId },
+      'AI generation stop requested',
+    );
     return { stopped: true };
   }
   return { stopped: false };

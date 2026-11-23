@@ -9,6 +9,7 @@ import {
   withLocalStoppedAssistant,
 } from '@shiguang/shared';
 import type { ToolStatusTracker } from '@shiguang/shared';
+import { AnalyticsEvents, track } from '@shiguang/shared/analytics';
 import { api } from '../lib/api';
 
 export type AiChatStatus = 'idle' | 'streaming' | 'error';
@@ -40,6 +41,7 @@ export function useAiProductChat({
   const assistantTextRef = useRef('');
   const streamingConversationRef = useRef<string | null>(null);
   const stoppingRef = useRef(false);
+  const traceIdRef = useRef<string | undefined>();
 
   const getMessages = useCallback(
     (id: string) => api.ai.getMessages(id),
@@ -115,6 +117,13 @@ export function useAiProductChat({
       toolStatusTrackerRef.current = createToolStatusTracker();
 
       const id = await ensureConversation();
+      traceIdRef.current = undefined;
+      track(AnalyticsEvents.AI_CHAT_START, {
+        conversationId: id,
+        productId,
+        source: 'mini_program_product_detail',
+        retry: isRetry,
+      });
 
       let optimisticUserMessageId: string | null = null;
       if (!skipOptimisticUser) {
@@ -139,6 +148,7 @@ export function useAiProductChat({
       let wasUserStopped = false;
 
       stoppingRef.current = false;
+      traceIdRef.current = undefined;
       assistantTextRef.current = '';
       streamingConversationRef.current = id;
 
@@ -147,6 +157,7 @@ export function useAiProductChat({
           signal: controller.signal,
           retry: isRetry,
         })) {
+          if (event.traceId) traceIdRef.current = event.traceId;
           if (event.type === 'thinking') {
             serverAcked = true;
           } else if (event.type === 'tool_status') {
@@ -170,13 +181,34 @@ export function useAiProductChat({
         }
 
         shouldSyncFromServer = true;
+        track(AnalyticsEvents.AI_CHAT_COMPLETE, {
+          conversationId: id,
+          productId,
+          source: 'mini_program_product_detail',
+          traceId: traceIdRef.current,
+          durationMs: 0,
+        });
       } catch (err) {
         if (controller.signal.aborted) {
           wasUserStopped = true;
           shouldSyncFromServer = true;
+          track(AnalyticsEvents.AI_CHAT_COMPLETE, {
+            conversationId: id,
+            productId,
+            source: 'mini_program_product_detail',
+            traceId: traceIdRef.current,
+            stopped: true,
+          });
         } else {
           hasError = true;
           setErrorMessage(err instanceof Error ? err.message : '发送失败，请重试');
+          track(AnalyticsEvents.AI_CHAT_COMPLETE, {
+            conversationId: id,
+            productId,
+            source: 'mini_program_product_detail',
+            traceId: traceIdRef.current,
+            error: true,
+          });
 
           if (!serverAcked && optimisticUserMessageId) {
             setMessages((prev) => prev.filter((m) => m.messageId !== optimisticUserMessageId));

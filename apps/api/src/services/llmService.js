@@ -34,9 +34,18 @@ function* chunkText(text, chunkSize = 4) {
 /**
  * @param {Response} response
  */
-async function readChatCompletionError(response) {
+async function readChatCompletionError(response, log = logger, traceId) {
   const errText = await response.text().catch(() => '');
-  logger.warn({ status: response.status, body: errText }, 'LLM API error');
+  log.warn(
+    {
+      traceId,
+      status: response.status,
+      providerRequestId:
+        response.headers.get('x-request-id') ?? response.headers.get('request-id') ?? undefined,
+      errorSummary: errText.slice(0, 200),
+    },
+    'LLM API error',
+  );
   throw new Error(`大模型服务异常（${response.status}）`);
 }
 
@@ -175,10 +184,12 @@ async function* readCompletionDeltas(reader, signal) {
  *   systemPrompt: string;
  *   messages: Array<Record<string, unknown>>;
  *   signal?: AbortSignal;
+ *   traceId?: string;
+ *   log?: import('pino').Logger;
  * }} options
  * @returns {AsyncGenerator<string>}
  */
-export async function* streamChat({ systemPrompt, messages, signal }) {
+export async function* streamChat({ systemPrompt, messages, signal, traceId, log = logger }) {
   if (aiConfig.mock) {
     const lastUser = [...messages].reverse().find((m) => m.role === 'user');
     yield* mockStream(lastUser?.content ?? '', signal);
@@ -198,13 +209,14 @@ export async function* streamChat({ systemPrompt, messages, signal }) {
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${aiConfig.apiKey}`,
+      ...(traceId ? { 'X-Trace-Id': traceId } : {}),
     },
     body: JSON.stringify(body),
     signal,
   });
 
   if (!response.ok) {
-    await readChatCompletionError(response);
+    await readChatCompletionError(response, log, traceId);
   }
 
   const reader = response.body?.getReader();
@@ -226,6 +238,8 @@ export async function* streamChat({ systemPrompt, messages, signal }) {
  *   signal?: AbortSignal;
  *   onToken?: (token: string) => void;
  *   toolChoice?: 'auto' | 'none';
+ *   traceId?: string;
+ *   log?: import('pino').Logger;
  * }} options
  * @returns {Promise<{ content: string | null; toolCalls: ReturnType<typeof finalizeToolCalls> }>}
  */
@@ -236,6 +250,8 @@ export async function streamChatWithTools({
   signal,
   onToken,
   toolChoice = 'auto',
+  traceId,
+  log = logger,
 }) {
   if (aiConfig.mock) {
     return { content: null, toolCalls: [] };
@@ -256,13 +272,14 @@ export async function streamChatWithTools({
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${aiConfig.apiKey}`,
+      ...(traceId ? { 'X-Trace-Id': traceId } : {}),
     },
     body: JSON.stringify(body),
     signal,
   });
 
   if (!response.ok) {
-    await readChatCompletionError(response);
+    await readChatCompletionError(response, log, traceId);
   }
 
   const reader = response.body?.getReader();

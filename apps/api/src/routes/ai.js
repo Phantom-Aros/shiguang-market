@@ -65,6 +65,8 @@ router.post(
   async (req, res, next) => {
     try {
       const controller = new AbortController();
+      const traceId = req.id;
+      res.setHeader('X-Trace-Id', traceId);
       req.on('close', () => controller.abort());
 
       await aiService.streamChat(
@@ -74,6 +76,7 @@ router.post(
         res,
         controller.signal,
         { retry: req.body.retry },
+        { traceId, logger: req.log },
       );
     } catch (err) {
       if (!res.headersSent) {
@@ -88,7 +91,13 @@ router.post(
   requireAuth,
   async (req, res, next) => {
     try {
-      const data = await aiService.stopGeneration(req.userId, req.params.conversationId);
+      const traceId = req.id;
+      res.setHeader('X-Trace-Id', traceId);
+      const data = await aiService.stopGeneration(
+        req.userId,
+        req.params.conversationId,
+        { traceId, logger: req.log },
+      );
       ok(res, data);
     } catch (err) {
       next(err);

@@ -462,6 +462,7 @@ JSON Schema、zod、动态组件、React.lazy、代码分割
 - [x] **工具型 skill**：`get_product_detail`（handler 查库 + OpenAI tools）
 - [x] **指令型 skill**：`product_answer_style`（仅 `skill.md`，商品会话自动注入）
 - [x] **agent 循环**：`streamChatWithTools` + tool_call → `executeSkill`（最多 5 轮）
+- [x] **traceID 链路**：贯穿 SSE、agent/tool/LLM 日志与 Web/小程序埋点
 
 #### 前端任务
 
@@ -486,6 +487,7 @@ SSE、OpenAI 兼容 API（function calling）、Redis 限流、流式 UI、skill
 - 对话历史可在后端查到
 - 库存等实时数据可通过 `get_product_detail` 查询（真实 API 模式）
 - 架构说明见 [docs/ai-skills.md](./docs/ai-skills.md)
+- traceID 排查说明见 [docs/ai-tracing.md](./docs/ai-tracing.md)
 
 ---
 

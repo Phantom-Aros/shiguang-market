@@ -54,9 +54,9 @@ export type { AiToolStatusEventData };
 
 /** SSE 流式事件 */
 export type AiChatEvent =
-  | { type: 'thinking' }
-  | { type: 'tool_status'; data: AiToolStatusEventData }
-  | { type: 'token'; data: string }
-  | { type: 'done'; data?: AiChatPersistEvent }
-  | { type: 'stopped'; data: AiChatPersistEvent }
-  | { type: 'error'; data: string };
+  | { type: 'thinking'; traceId?: string }
+  | { type: 'tool_status'; traceId?: string; data: AiToolStatusEventData }
+  | { type: 'token'; traceId?: string; data: string }
+  | { type: 'done'; traceId?: string; data?: AiChatPersistEvent }
+  | { type: 'stopped'; traceId?: string; data: AiChatPersistEvent }
+  | { type: 'error'; traceId?: string; data: string };

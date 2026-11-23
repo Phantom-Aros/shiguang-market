@@ -19,6 +19,15 @@ import aiRouter from './routes/ai.js';
 import docsRouter from './routes/docs.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { env } from './env.js';
+import { randomUUID } from 'node:crypto';
+
+function getTraceId(req) {
+  const incoming = req.get('x-trace-id');
+  if (incoming && /^[A-Za-z0-9._:-]{1,128}$/.test(incoming)) {
+    return incoming;
+  }
+  return randomUUID();
+}
 
 export function createApp() {
   const app = express();
@@ -26,6 +35,8 @@ export function createApp() {
   app.use(
     pinoHttp({
       logger,
+      genReqId: getTraceId,
+      customProps: (req) => ({ traceId: req.id }),
       autoLogging: env.isProduction,
     }),
   );
