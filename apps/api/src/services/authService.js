@@ -25,6 +25,7 @@ export function toUserDto(row) {
     phone: row.phone ?? null,
     nickname: row.nickname ?? null,
     avatarUrl: row.avatar_url ?? null,
+    role: row.role ?? 'user',
     createdAt: row.created_at.toISOString(),
   };
 }
@@ -181,7 +182,7 @@ export async function loginWithWechat(code) {
     const result = await query(
       `INSERT INTO users (user_id, nickname)
        VALUES ($1, $2)
-       RETURNING user_id, phone, nickname, avatar_url, created_at, updated_at`,
+       RETURNING user_id, phone, nickname, avatar_url, role, created_at, updated_at`,
       [userId, nickname],
     );
     user = result.rows[0];

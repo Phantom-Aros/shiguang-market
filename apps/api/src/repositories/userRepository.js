@@ -6,7 +6,7 @@ import { query } from '../db/postgres.js';
  */
 export async function findByPhone(phone) {
   const result = await query(
-    `SELECT user_id, phone, nickname, avatar_url, created_at, updated_at
+    `SELECT user_id, phone, nickname, avatar_url, role, created_at, updated_at
      FROM users WHERE phone = $1`,
     [phone],
   );
@@ -18,7 +18,7 @@ export async function findByPhone(phone) {
  */
 export async function findById(userId) {
   const result = await query(
-    `SELECT user_id, phone, nickname, avatar_url, created_at, updated_at
+    `SELECT user_id, phone, nickname, avatar_url, role, created_at, updated_at
      FROM users WHERE user_id = $1`,
     [userId],
   );
@@ -34,7 +34,7 @@ export async function createByPhone(phone) {
   const result = await query(
     `INSERT INTO users (user_id, phone, nickname)
      VALUES ($1, $2, $3)
-     RETURNING user_id, phone, nickname, avatar_url, created_at, updated_at`,
+     RETURNING user_id, phone, nickname, avatar_url, role, created_at, updated_at`,
     [userId, phone, nickname],
   );
   return result.rows[0];

@@ -167,6 +167,8 @@ npm run test:e2e
 | [docs/api.md](./docs/api.md) | API 手写文档（含 AI 端点） |
 | `/api/docs` | OpenAPI 3 + Swagger UI（运行时） |
 | [docs/performance-report.md](./docs/performance-report.md) | 性能优化报告 |
+| [docs/growth-analytics.md](./docs/growth-analytics.md) | 增长分析模块与 ECharts 使用说明 |
+| [docs/user-system.md](./docs/user-system.md) | 用户系统、登录会话与角色权限说明 |
 | [docs/production-checklist.md](./docs/production-checklist.md) | 生产部署清单 |
 | [docs/mini-program.md](./docs/mini-program.md) | 小程序开发指南 |
 

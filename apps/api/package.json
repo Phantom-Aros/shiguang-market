@@ -8,6 +8,7 @@
     "start": "node src/index.js",
     "migrate": "node src/scripts/migrate.js",
     "seed": "node src/scripts/seed.js",
+    "promote-admin": "node src/scripts/promote-admin.js",
     "test": "vitest run",
     "test:integration": "vitest run src/tests",
     "benchmark:feed": "node src/scripts/benchmark-feed.mjs",

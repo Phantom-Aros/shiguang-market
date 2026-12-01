@@ -1,6 +1,7 @@
 import express, { Router } from 'express';
 import { z } from 'zod';
-import { optionalAuth } from '../middleware/optionalAuth.js';
+import { requireAuth } from '../middleware/auth.js';
+import { requireAdmin } from '../middleware/admin.js';
 import { createRateLimiter } from '../middleware/rateLimit.js';
 import { validate } from '../middleware/validate.js';
 import * as analyticsService from '../services/analyticsService.js';
@@ -55,7 +56,7 @@ function parseBeaconBody(req, res, next) {
 router.post(
   '/events',
   analyticsRateLimit,
-  optionalAuth,
+  requireAuth,
   validate(eventsBodySchema),
   (req, res) => {
     analyticsService.ingestEvents(req, req.body.events);
@@ -67,7 +68,7 @@ router.post(
   '/events/beacon',
   express.text({ type: '*/*', limit: '256kb' }),
   analyticsRateLimit,
-  optionalAuth,
+    requireAuth,
   parseBeaconBody,
   validate(eventsBodySchema),
   (req, res) => {
@@ -76,7 +77,7 @@ router.post(
   },
 );
 
-router.get('/dashboard', optionalAuth, validateDashboardQuery, async (req, res, next) => {
+router.get('/dashboard', requireAuth, requireAdmin, validateDashboardQuery, async (req, res, next) => {
   try {
     const [funnel, vitals] = await Promise.all([
       analyticsService.getDashboard(req.dashboardQuery),

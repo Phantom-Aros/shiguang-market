@@ -4,6 +4,7 @@ import type {
   AiConversation,
   AiConversationListResponse,
   AiMessagesResponse,
+  AnalyticsDashboard,
   CampaignSummary,
   CampaignVersion,
   CampaignVersionsResponse,
@@ -335,6 +336,12 @@ export function createApiClient(options: ApiClientOptions = {}) {
       },
       listVersions(campaignId: string) {
         return request<CampaignVersionsResponse>(`/campaigns/${campaignId}/versions`);
+      },
+    },
+
+    analytics: {
+      dashboard(days = 7) {
+        return request<AnalyticsDashboard>(`/analytics/dashboard?days=${days}`);
       },
     },
 

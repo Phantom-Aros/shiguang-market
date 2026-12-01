@@ -45,6 +45,7 @@ export interface User {
   phone: string | null;
   nickname: string | null;
   avatarUrl: string | null;
+  role: 'user' | 'admin';
   createdAt: string;
 }
 

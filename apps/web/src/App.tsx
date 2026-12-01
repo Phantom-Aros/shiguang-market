@@ -7,6 +7,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { Layout } from './components/Layout';
 import { PageLoader } from './components/PageLoader';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { useAuth } from './contexts/AuthContext';
 import { queryClient } from './lib/queryClient';
 import './App.css';
 
@@ -32,9 +33,17 @@ const OrderDetailPage = lazy(() =>
 const ProfilePage = lazy(() =>
   import('./pages/Profile').then((m) => ({ default: m.ProfilePage })),
 );
+const AnalyticsDashboardPage = lazy(() =>
+  import('./pages/AnalyticsDashboard').then((m) => ({ default: m.AnalyticsDashboardPage })),
+);
 
 function Lazy({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<PageLoader />}>{children}</Suspense>;
+}
+
+function AdminRoute({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  return user?.role === 'admin' ? children : <Navigate to="/" replace />;
 }
 
 export default function App() {
@@ -136,6 +145,18 @@ export default function App() {
                           <Lazy>
                             <ProfilePage />
                           </Lazy>
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="analytics"
+                      element={
+                        <ProtectedRoute>
+                          <AdminRoute>
+                            <Lazy>
+                              <AnalyticsDashboardPage />
+                            </Lazy>
+                          </AdminRoute>
                         </ProtectedRoute>
                       }
                     />

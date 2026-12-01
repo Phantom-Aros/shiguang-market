@@ -8,6 +8,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/checkout': '确认订单',
   '/orders': '我的订单',
   '/profile': '我的',
+  '/analytics': '增长分析',
   '/login': '登录',
 };
 
@@ -27,7 +28,8 @@ export function Layout() {
   const isCheckout = pathname === '/checkout';
   const isPayOrder = Boolean(useMatch('/orders/:orderId/pay'));
   const isOrderDetail = Boolean(useMatch('/orders/:orderId')) && !isPayOrder;
-  const hideChrome = isPostDetail || isProductDetail || isLogin || isCheckout || isPayOrder || isOrderDetail;
+  const hideChrome =
+    isPostDetail || isProductDetail || isLogin || isCheckout || isPayOrder || isOrderDetail;
   const showTabBar = !hideChrome;
   const showTopBar = !isPostDetail && !isProductDetail;
   const title = getPageTitle(pathname);

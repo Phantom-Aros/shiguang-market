@@ -37,6 +37,18 @@ export function ProfilePage() {
       <div className={styles.section}>
         <p className={styles.sectionTitle}>常用功能</p>
         <div className={styles.menuGroup}>
+          {user.role === 'admin' && (
+            <Link to="/analytics" className={styles.menuItem}>
+              <span className={styles.menuIcon} aria-hidden>
+                <Icon name="order" size={20} />
+              </span>
+              <span className={styles.menuContent}>
+                <span className={styles.menuLabel}>增长分析</span>
+                <span className={styles.menuDesc}>查看运营数据与转化趋势</span>
+              </span>
+              <Icon name="chevronRight" size={20} className={styles.menuArrow} />
+            </Link>
+          )}
           <Link to="/orders" className={styles.menuItem}>
             <span className={styles.menuIcon} aria-hidden>
               <Icon name="order" size={20} />
