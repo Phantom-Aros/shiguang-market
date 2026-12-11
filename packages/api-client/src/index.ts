@@ -260,7 +260,8 @@ export function createApiClient(options: ApiClientOptions = {}) {
         });
       },
       removeItem(itemId: string) {
-        return request<Cart>(`/cart/items/${itemId}`, { method: 'DELETE' });
+        const query = new URLSearchParams({ itemId });
+        return request<Cart>(`/cart/items?${query}`, { method: 'DELETE' });
       },
     },
 

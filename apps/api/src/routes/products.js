@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { validate } from '../middleware/validate.js';
 import { ok } from '../utils/response.js';
 import * as productService from '../services/productService.js';
+import { getProductProvider } from '../commerce/provider.js';
 
 const router = Router();
 
@@ -13,7 +14,7 @@ const samplesQuerySchema = z.object({
 router.get('/samples', validate(samplesQuerySchema, 'query'), async (req, res, next) => {
   try {
     const { limit } = req.validatedQuery;
-    const data = await productService.listSamples(limit);
+    const data = await getProductProvider().listSamples(limit);
     ok(res, data);
   } catch (err) {
     next(err);
@@ -22,7 +23,7 @@ router.get('/samples', validate(samplesQuerySchema, 'query'), async (req, res, n
 
 router.get('/:productId', async (req, res, next) => {
   try {
-    const data = await productService.getProduct(req.params.productId);
+    const data = await getProductProvider().getProduct(req.params.productId);
     ok(res, data);
   } catch (err) {
     next(err);

@@ -80,9 +80,21 @@ export function CartPage() {
           <span>合计</span>
           <Price value={cart.totalAmount} size="lg" />
         </div>
-        <Button variant="primary" block onClick={() => navigate('/checkout')}>
-          去结算 ({cart.itemCount})
-        </Button>
+        {cart.provider === 'shopify' && cart.checkoutUrl ? (
+          <Button
+            variant="primary"
+            block
+            onClick={() => {
+              window.location.href = cart.checkoutUrl!;
+            }}
+          >
+            使用 Shopify Checkout ({cart.itemCount})
+          </Button>
+        ) : (
+          <Button variant="primary" block onClick={() => navigate('/checkout')}>
+            去结算 ({cart.itemCount})
+          </Button>
+        )}
       </footer>
     </div>
   );

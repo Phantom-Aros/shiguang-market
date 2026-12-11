@@ -34,5 +34,30 @@ export const env = {
   minioSecretKey: process.env.MINIO_SECRET_KEY ?? 'minioadmin',
   minioBucket: process.env.MINIO_BUCKET ?? 'shiguang',
   minioUseSsl: process.env.MINIO_USE_SSL === 'true',
+  shopifyStoreDomain: process.env.SHOPIFY_STORE_DOMAIN ?? '',
+  shopifyStorefrontToken: process.env.SHOPIFY_STOREFRONT_TOKEN ?? '',
+  shopifyAdminToken: process.env.SHOPIFY_ADMIN_TOKEN ?? '',
+  shopifyApiVersion: process.env.SHOPIFY_API_VERSION ?? '2025-01',
+  shopifyLocationId: process.env.SHOPIFY_LOCATION_ID ?? '',
+  shopifyWebhookSecret: process.env.SHOPIFY_WEBHOOK_SECRET ?? '',
+  productProvider: process.env.NODE_ENV === 'test'
+    ? 'local'
+    : process.env.PRODUCT_PROVIDER ?? 'local',
+  cartProvider: process.env.NODE_ENV === 'test'
+    ? 'local'
+    : process.env.CART_PROVIDER ?? 'local',
+  orderProvider: process.env.NODE_ENV === 'test'
+    ? 'local'
+    : process.env.ORDER_PROVIDER ?? 'local',
   isProduction: process.env.NODE_ENV === 'production',
 };
+
+for (const [name, value] of Object.entries({
+  PRODUCT_PROVIDER: env.productProvider,
+  CART_PROVIDER: env.cartProvider,
+  ORDER_PROVIDER: env.orderProvider,
+})) {
+  if (!['local', 'shopify'].includes(value)) {
+    throw new Error(`${name} must be local or shopify`);
+  }
+}

@@ -121,6 +121,11 @@ describe.skipIf(!servicesAvailable)('API integration', () => {
 
       expect(productId).toBeTruthy();
 
+      await pool.query(
+        'UPDATE products SET stock = GREATEST(stock, 10), status = $1 WHERE product_id = $2',
+        ['active', productId],
+      );
+
       const cartRes = await client
         .put('/api/cart/items')
         .send({ productId, quantity: 1 });

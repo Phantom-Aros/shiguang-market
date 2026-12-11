@@ -8,8 +8,9 @@
     "start": "node src/index.js",
     "migrate": "node src/scripts/migrate.js",
     "seed": "node src/scripts/seed.js",
+    "shopify:import-products": "node src/scripts/import-shopify-products.js",
     "promote-admin": "node src/scripts/promote-admin.js",
-    "test": "vitest run",
+    "test": "TMPDIR=./.tmp vitest run",
     "test:integration": "vitest run src/tests",
     "benchmark:feed": "node src/scripts/benchmark-feed.mjs",
     "explain:feed": "node src/scripts/explain-feed.mjs"

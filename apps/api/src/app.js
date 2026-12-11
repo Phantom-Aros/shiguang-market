@@ -17,6 +17,7 @@ import metricsRouter from './routes/metrics.js';
 import campaignsRouter from './routes/campaigns.js';
 import aiRouter from './routes/ai.js';
 import docsRouter from './routes/docs.js';
+import shopifyWebhooksRouter from './routes/shopifyWebhooks.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { env } from './env.js';
 import { randomUUID } from 'node:crypto';
@@ -69,6 +70,12 @@ export function createApp() {
         return compression.filter(req, res);
       },
     }),
+  );
+
+  app.use(
+    '/api/webhooks/shopify',
+    express.raw({ type: 'application/json', limit: '2mb' }),
+    shopifyWebhooksRouter,
   );
 
   app.use(express.json({ limit: '1mb' }));

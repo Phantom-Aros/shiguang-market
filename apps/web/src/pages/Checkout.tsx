@@ -45,6 +45,8 @@ export function CheckoutPage() {
     return null;
   }
 
+  const isShopifyCheckout = cart.provider === 'shopify' && Boolean(cart.checkoutUrl);
+
   return (
     <div className={styles.page}>
       <section className={styles.section}>
@@ -82,15 +84,33 @@ export function CheckoutPage() {
       </section>
 
       <footer className={styles.footer}>
-        <Button
-          variant="primary"
-          block
-          loading={createOrderMutation.isPending}
-          onClick={() => createOrderMutation.mutate()}
-          data-testid="submit-order"
-        >
-          提交订单
-        </Button>
+        {isShopifyCheckout ? (
+          <Button
+            variant="primary"
+            block
+            onClick={() => {
+              track(AnalyticsEvents.ORDER_SUBMIT, {
+                provider: 'shopify',
+                itemCount: cart.itemCount,
+                totalAmount: cart.totalAmount,
+              });
+              window.location.href = cart.checkoutUrl!;
+            }}
+            data-testid="shopify-checkout"
+          >
+            前往 Shopify 结账
+          </Button>
+        ) : (
+          <Button
+            variant="primary"
+            block
+            loading={createOrderMutation.isPending}
+            onClick={() => createOrderMutation.mutate()}
+            data-testid="submit-order"
+          >
+            提交订单
+          </Button>
+        )}
       </footer>
     </div>
   );

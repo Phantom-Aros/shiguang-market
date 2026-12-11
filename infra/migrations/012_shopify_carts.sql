@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS shopify_carts (
+  user_id VARCHAR(26) PRIMARY KEY REFERENCES users (user_id) ON DELETE CASCADE,
+  cart_gid TEXT NOT NULL UNIQUE,
+  checkout_url TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

@@ -106,9 +106,9 @@ export function track(event: string, properties?: Record<string, unknown>) {
 
   queue.push(buildEvent({ event, properties }));
 
-  if (config.debug) {
-    console.debug('[analytics] track', event, properties);
-  }
+  // if (config.debug) {
+  //   console.debug('[analytics] track', event, properties);
+  // }
 
   scheduleFlush();
 }

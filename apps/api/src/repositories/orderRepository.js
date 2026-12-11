@@ -170,6 +170,20 @@ export async function createPayment(client, data) {
 }
 
 /**
+ * @param {import('pg').PoolClient} client
+ * @param {{ orderId: string; amount: number }} data
+ */
+export async function createShopifyPayment(client, data) {
+  const paymentId = ulid();
+  await client.query(
+    `INSERT INTO payments (payment_id, order_id, amount, status, method)
+     VALUES ($1, $2, $3, 'success', 'shopify')`,
+    [paymentId, data.orderId, data.amount],
+  );
+  return paymentId;
+}
+
+/**
  * @param {string} userId
  * @param {{ limit: number; offset: number }} options
  */

@@ -181,6 +181,8 @@ export interface Cart {
   items: CartItem[];
   totalAmount: number;
   itemCount: number;
+  checkoutUrl?: string | null;
+  provider?: 'local' | 'shopify';
 }
 
 /** 订单状态 */
