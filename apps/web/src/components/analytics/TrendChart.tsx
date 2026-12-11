@@ -1,6 +1,5 @@
-import ReactECharts from 'echarts-for-react';
 import type { AnalyticsDashboardDay } from '@shiguang/shared';
-import styles from './AnalyticsChart.module.css';
+import { EChart } from './EChart';
 
 const SERIES = [
   ['曝光', 'feed_expose', '#e07a5f'],
@@ -12,9 +11,7 @@ const SERIES = [
 
 export function TrendChart({ data }: { data: AnalyticsDashboardDay[] }) {
   return (
-    <ReactECharts
-      className={styles.chart}
-      option={{
+    <EChart option={{
         tooltip: { trigger: 'axis' },
         legend: { bottom: 0, type: 'scroll' },
         grid: { left: 40, right: 16, top: 20, bottom: 48 },
@@ -28,9 +25,6 @@ export function TrendChart({ data }: { data: AnalyticsDashboardDay[] }) {
           itemStyle: { color },
           data: data.map((item) => item[key]),
         })),
-      }}
-      notMerge
-      lazyUpdate
-    />
+      }} />
   );
 }

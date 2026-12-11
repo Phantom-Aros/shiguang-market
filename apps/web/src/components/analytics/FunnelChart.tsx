@@ -1,6 +1,5 @@
-import ReactECharts from 'echarts-for-react';
 import type { AnalyticsDashboardDay } from '@shiguang/shared';
-import styles from './AnalyticsChart.module.css';
+import { EChart } from './EChart';
 
 const STEPS = [
   ['曝光', 'feed_expose'],
@@ -17,9 +16,7 @@ export function FunnelChart({ data }: { data: AnalyticsDashboardDay[] }) {
   }));
 
   return (
-    <ReactECharts
-      className={styles.chart}
-      option={{
+    <EChart option={{
         tooltip: { trigger: 'item', formatter: '{b}: {c}' },
         series: [
           {
@@ -39,9 +36,6 @@ export function FunnelChart({ data }: { data: AnalyticsDashboardDay[] }) {
             data: totals,
           },
         ],
-      }}
-      notMerge
-      lazyUpdate
-    />
+      }} />
   );
 }

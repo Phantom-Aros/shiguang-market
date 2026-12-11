@@ -1,12 +1,9 @@
-import ReactECharts from 'echarts-for-react';
 import type { VitalsSummaryItem } from '@shiguang/shared';
-import styles from './AnalyticsChart.module.css';
+import { EChart } from './EChart';
 
 export function VitalsChart({ data }: { data: VitalsSummaryItem[] }) {
   return (
-    <ReactECharts
-      className={styles.chart}
-      option={{
+    <EChart option={{
         tooltip: { trigger: 'axis' },
         legend: { bottom: 0 },
         grid: { left: 48, right: 16, top: 20, bottom: 48 },
@@ -16,9 +13,6 @@ export function VitalsChart({ data }: { data: VitalsSummaryItem[] }) {
           { name: '平均值', type: 'bar', data: data.map((item) => item.avgValue) },
           { name: 'P75', type: 'bar', data: data.map((item) => item.p75Value) },
         ],
-      }}
-      notMerge
-      lazyUpdate
-    />
+      }} />
   );
 }
